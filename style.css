@@ -1,0 +1,487 @@
+
+/* =========================
+   Global styles
+========================= */
+
+:root {
+    --background: #f4f2ed;
+    --surface: #ffffff;
+    --text: #242824;
+    --muted: #626862;
+    --border: #d5d9d2;
+    --primary: #344e41;
+    --primary-hover: #263d31;
+    --success: #216e39;
+    --danger: #a83232;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, Helvetica, sans-serif;
+    background-color: var(--background);
+    color: var(--text);
+    line-height: 1.6;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+.container {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 32px 24px;
+}
+
+h1, h2, h3, p {
+    margin: 0;
+}
+
+/* =========================
+   Header
+========================= */
+
+.site-header {
+    margin-bottom: 28px;
+    border-bottom: 3px solid var(--primary);
+    padding-bottom: 20px;
+}
+
+.site-header h1 {
+    font-size: 36px;
+    font-weight: 800;
+    letter-spacing: -1.5px;
+}
+
+.site-header p {
+    color: var(--muted);
+}
+
+.prototype-note {
+    font-size: 12px;
+    margin-top: 8px;
+}
+
+/* =========================
+   Financial dashboard
+========================= */
+
+.dashboard {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.stat-card {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+}
+
+.stat-card h2 {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+}
+
+.stat-card p {
+    font-size: 28px;
+    font-weight: bold;
+    margin-top: 6px;
+    overflow-wrap: anywhere;
+}
+
+.stat-card.profit {
+    background-color: var(--primary);
+    color: white;
+    border-color: var(--primary);
+}
+
+.stat-card.profit h2 {
+    color: #e0e9e2;
+}
+
+/* =========================
+   Main panels
+========================= */
+
+.panel {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 24px;
+    margin-bottom: 24px;
+}
+
+.panel > h2 {
+    font-size: 22px;
+    margin-bottom: 20px;
+}
+
+/* =========================
+   Add a Piece form
+========================= */
+
+.form-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 16px;
+    align-items: end;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+label {
+    font-size: 13px;
+    font-weight: bold;
+}
+
+input,
+select,
+button {
+    font: inherit;
+    min-height: 44px;
+    border-radius: 5px;
+}
+
+input,
+select {
+    width: 100%;
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    background-color: white;
+    color: var(--text);
+}
+
+input::placeholder {
+    color: #727872;
+}
+
+button {
+    padding: 10px 16px;
+    border: 1px solid transparent;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.primary-button {
+    background-color: var(--primary);
+    color: white;
+    width: 100%;
+}
+
+.primary-button:hover {
+    background-color: var(--primary-hover);
+}
+
+/* =========================
+   Inventory filters
+========================= */
+
+.inventory-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.filter-button {
+    background-color: var(--background);
+    color: var(--text);
+    border: 1px solid var(--border);
+    font-size: 14px;
+}
+
+.filter-button:hover {
+    background-color: #e2e6df;
+}
+
+.filter-button.active {
+    background-color: var(--primary);
+    border-color: var(--primary);
+    color: white;
+}
+
+.mobile-filter {
+    display: none;
+}
+
+.danger-button,
+.remove-button {
+    background-color: white;
+    color: var(--danger);
+    border: 1px solid var(--danger);
+    font-size: 14px;
+}
+
+.danger-button:hover,
+.remove-button:hover {
+    background-color: #fceaea;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* =========================
+   Inventory cards
+========================= */
+
+#inventory-list {
+    display: grid;
+    gap: 12px;
+}
+
+.item-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    padding: 20px;
+    background-color: #fafbf9;
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--primary);
+    border-radius: 6px;
+}
+
+.item-details {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.item-details h3 {
+    display: inline-block;
+    font-size: 18px;
+    margin-right: 8px;
+}
+
+.tag {
+    display: inline-block;
+    background-color: #e0e8df;
+    color: var(--primary);
+    padding: 3px 10px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.item-finances {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 12px;
+    font-size: 14px;
+    color: var(--muted);
+}
+
+.margin {
+    color: var(--success);
+    font-weight: bold;
+}
+
+.item-actions {
+    display: flex;
+    align-items: end;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.status-select {
+    min-width: 120px;
+    font-size: 14px;
+}
+
+/* =========================
+   Feedback and empty states
+========================= */
+
+.feedback {
+    font-size: 14px;
+    margin: 12px 0;
+    min-height: 20px;
+}
+
+.feedback.success {
+    color: var(--success);
+    font-weight: bold;
+}
+
+.feedback.error {
+    color: var(--danger);
+    font-weight: bold;
+}
+
+input[aria-invalid="true"],
+select[aria-invalid="true"] {
+    border: 2px solid var(--danger);
+}
+
+.empty-state {
+    padding: 32px 16px;
+    text-align: center;
+    border: 1px dashed var(--border);
+    border-radius: 6px;
+    color: var(--muted);
+}
+
+.empty-state p:first-child {
+    font-weight: bold;
+    color: var(--text);
+}
+
+/* =========================
+   Keyboard accessibility
+========================= */
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+    outline: 3px solid #2875b8;
+    outline-offset: 3px;
+}
+
+/* =========================
+   Footer
+========================= */
+
+footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    padding: 12px 0;
+}
+
+/* =========================
+   Tablet layout
+========================= */
+
+@media (max-width: 768px) {
+
+    .container {
+        padding: 24px 16px;
+    }
+
+    .form-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .item-card {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .item-actions .form-group {
+        flex: 1;
+    }
+
+    .stat-card {
+        padding: 16px;
+    }
+
+    .stat-card p {
+        font-size: 24px;
+    }
+}
+
+/* =========================
+   Mobile layout
+========================= */
+
+@media (max-width: 540px) {
+
+    .container {
+        padding: 20px 12px;
+    }
+
+    .site-header h1 {
+        font-size: 30px;
+    }
+
+    .dashboard {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .stat-card {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .stat-card p {
+        margin: 0;
+        font-size: 22px;
+    }
+
+    .panel {
+        padding: 16px;
+    }
+
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .inventory-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .filters {
+        display: none;
+    }
+
+    .mobile-filter {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .danger-button {
+        width: 100%;
+    }
+
+    .item-card {
+        padding: 14px;
+    }
+
+    .item-finances {
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .item-actions {
+        flex-wrap: wrap;
+    }
+
+    .item-actions .form-group {
+        flex: 1 1 120px;
+    }
+
+    .status-select {
+        min-width: 0;
+    }
+}

@@ -18,3 +18,10 @@ After 24 hours without a clarification reply, document a reasonable in-scope dec
 - Reviewed November 26, 2026: the assigned developer introduced the project and summarized its purpose (organizing content ideas for streamers and creators). The message displays 8:19 a.m.; the exact email date is not visible.
 - I acknowledged the introduction with a thank-you reply (displayed at 8:21 a.m.). No additional feedback or wireframe review is confirmed.
 - Brief requirements for future clarification: adding ideas, changing status and persistence are highest priorities; duplicate titles are allowed; the filter resets to All on refresh; clearing requires confirmation. These are original requirements, not a claim of additional feedback sent.
+
+## December 3, 2026 - Milestone 3 Update
+
+- Contact method: Email.
+- Shared an update about the interface prototype.
+- Requested feedback on the design and layout.
+- Client response: Pending.

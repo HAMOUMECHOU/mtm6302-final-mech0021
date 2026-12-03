@@ -1,0 +1,213 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deadstock Log</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <main class="container">
+
+        <header class="site-header">
+            <h1>Deadstock Log</h1>
+            <p>Track clothing inventory and sales.</p>
+            <p class="prototype-note">Interface prototype — sample data</p>
+        </header>
+
+        <!-- Financial summary -->
+        <section class="dashboard" aria-label="Financial summary">
+
+            <article class="stat-card">
+                <h2>Total Spent</h2>
+                <p id="total-spent">$14.00</p>
+            </article>
+
+            <article class="stat-card">
+                <h2>Total Earned</h2>
+                <p id="total-earned">$55.00</p>
+            </article>
+
+            <article class="stat-card profit">
+                <h2>Net Profit</h2>
+                <p id="net-profit">$41.00</p>
+            </article>
+
+        </section>
+
+        <!-- F1: Add a Piece -->
+        <section class="panel">
+            <h2>Add a Piece</h2>
+
+            <form id="piece-form">
+
+                <div class="form-grid">
+
+                    <div class="form-group">
+                        <label for="item-name">Item Name</label>
+                        <input type="text" id="item-name"
+                            name="itemName"
+                            placeholder="Enter item name" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="item-tag">Tag / Era</label>
+                        <select id="item-tag" name="tag">
+                            <option value="Y2K">Y2K</option>
+                            <option value="Vintage">Vintage</option>
+                            <option value="Upcycled">Upcycled</option>
+                            <option value="Designer">Designer</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="item-status">Status</label>
+                        <select id="item-status" name="status">
+                            <option value="In Closet">In Closet</option>
+                            <option value="Listed">Listed</option>
+                            <option value="Sold">Sold</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="item-cost">Cost Paid (CAD)</label>
+                        <input type="number" id="item-cost"
+                            name="cost" min="0" step="0.01"
+                            placeholder="0.00" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="item-price">Resale Price (CAD)</label>
+                        <input type="number" id="item-price"
+                            name="price" min="0" step="0.01"
+                            placeholder="0.00" required>
+                    </div>
+
+                    <button type="submit" class="primary-button">
+                        Add Piece
+                    </button>
+
+                </div>
+
+                <p id="form-feedback" class="feedback"
+                    role="status" aria-live="polite"></p>
+
+            </form>
+        </section>
+
+        <!-- Inventory -->
+        <section class="panel inventory">
+            <h2>Inventory</h2>
+
+            <div class="inventory-toolbar">
+
+                <!-- F2: Filter by Status -->
+                <div class="filters" role="group"
+                    aria-label="Filter inventory by status">
+
+                    <button type="button" class="filter-button active"
+                        data-filter="All" aria-pressed="true">All</button>
+
+                    <button type="button" class="filter-button"
+                        data-filter="In Closet" aria-pressed="false">
+                        In Closet
+                    </button>
+
+                    <button type="button" class="filter-button"
+                        data-filter="Listed" aria-pressed="false">
+                        Listed
+                    </button>
+
+                    <button type="button" class="filter-button"
+                        data-filter="Sold" aria-pressed="false">
+                        Sold
+                    </button>
+
+                </div>
+
+                <!-- Mobile filter -->
+                <div class="mobile-filter">
+                    <label for="mobile-status-filter">Filter by Status</label>
+                    <select id="mobile-status-filter">
+                        <option value="All">All</option>
+                        <option value="In Closet">In Closet</option>
+                        <option value="Listed">Listed</option>
+                        <option value="Sold">Sold</option>
+                    </select>
+                </div>
+
+                <!-- F5: Clear Archive -->
+                <button type="button" id="clear-archive"
+                    class="danger-button">
+                    Clear Archive
+                </button>
+
+            </div>
+
+            <p id="list-feedback" class="feedback"
+                role="status" aria-live="polite"></p>
+
+            <!-- Representative inventory data -->
+            <div id="inventory-list">
+
+                <article class="item-card" data-id="piece-001">
+
+                    <div class="item-details">
+                        <h3>Bomber Jacket</h3>
+                        <span class="tag">Y2K</span>
+
+                        <div class="item-finances">
+                            <span>Paid: $14.00</span>
+                            <span>Price: $55.00</span>
+                            <span class="margin">Margin: $41.00</span>
+                        </div>
+                    </div>
+
+                    <div class="item-actions">
+
+                        <!-- F3: Update Status -->
+                        <div class="form-group">
+                            <label for="status-piece-001">Status</label>
+                            <select id="status-piece-001"
+                                class="status-select">
+                                <option value="In Closet">In Closet</option>
+                                <option value="Listed">Listed</option>
+                                <option value="Sold" selected>Sold</option>
+                            </select>
+                        </div>
+
+                        <!-- F4: Delete an Item -->
+                        <button type="button" class="remove-button"
+                            aria-label="Remove Bomber Jacket">
+                            Remove
+                        </button>
+
+                    </div>
+
+                </article>
+
+            </div>
+
+            <!-- Empty interface states -->
+            <div id="empty-state" class="empty-state" hidden>
+                <p>No pieces logged yet.</p>
+                <p>Add your first piece to start tracking your inventory.</p>
+            </div>
+
+            <div id="filter-empty-state" class="empty-state" hidden>
+                <p>No pieces under this status.</p>
+            </div>
+
+        </section>
+
+        <footer>
+            <p>Deadstock Log &mdash; Clothing Inventory Tracker</p>
+        </footer>
+
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>
