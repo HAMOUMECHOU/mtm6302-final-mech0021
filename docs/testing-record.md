@@ -44,12 +44,16 @@ Date: December 17, 2026
 
 ## Console and Deployment Testing
 
-A WebSocket connection message appeared during local
-development. It appears related to the Live Server
-development environment.
+The application was successfully deployed to GitHub Pages.
 
-The published GitHub Pages version still needs to be
-verified for functionality and console errors.
+Both the live application URL and the GitHub repository
+URL were opened successfully.
+
+During local testing, a WebSocket connection error
+appeared, likely related to VS Code Live Server.
+
+Published functionality and console checks remain
+to be confirmed.
 
 ## Additional Checks
 
