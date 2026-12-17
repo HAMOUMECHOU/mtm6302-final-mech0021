@@ -485,3 +485,15 @@ footer {
         min-width: 0;
     }
 }
+
+
+/* Final application: negative financial margins */
+
+.margin.negative {
+    color: var(--danger);
+}
+
+.stat-card.profit.negative {
+    background-color: var(--danger);
+    border-color: var(--danger);
+}

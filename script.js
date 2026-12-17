@@ -1,508 +1,837 @@
 
 // =============================================
 // Deadstock Log
-// MTM6302 - Milestone 3
+// MTM6302 - Final Project
 // Developer: Hamou Mechou
 // =============================================
 
-// PROJECT STATUS
-// HTML and CSS interface prepared.
-// The following sections describe planned JavaScript behaviour.
-// Application functionality will be implemented for the final milestone.
-
+"use strict";
 
 // =============================================
-// 1. VARIABLES AND APPLICATION DATA
+// 1. Variables and application data
 // =============================================
 
-// Create an empty array called pieces to store clothing items.
+const STORAGE_KEY = "mtm6302-deadstock-log";
 
-// Create an activeFilter variable with the default value "All".
+const allowedTags = [
+    "Y2K",
+    "Vintage",
+    "Upcycled",
+    "Designer"
+];
 
-// Define the allowed tags:
-// Y2K, Vintage, Upcycled, Designer.
+const allowedStatuses = [
+    "In Closet",
+    "Listed",
+    "Sold"
+];
 
-// Define the allowed statuses:
-// In Closet, Listed, Sold.
+const allowedFilters = ["All", ...allowedStatuses];
 
-// Define the Local Storage key:
-// "mtm6302-deadstock-log"
-
-// Each clothing item will contain:
-// id: unique identifier
-// name: clothing item name
-// tag: selected tag or era
-// status: current inventory status
-// costCents: acquisition cost in cents
-// priceCents: resale price in cents
-
-// Example item:
-// {
-//     id: "piece-001",
-//     name: "Bomber Jacket",
-//     tag: "Y2K",
-//     status: "Sold",
-//     costCents: 1400,
-//     priceCents: 5500
-// }
-
-// Store monetary values as integer cents to avoid
-// floating-point rounding errors.
-
-// The example item is for the prototype only.
-// New users will start with an empty inventory.
-
+let pieces = [];
+let activeFilter = "All";
+let storageBlocked = false;
 
 // =============================================
-// 2. DOM ELEMENTS
+// 2. DOM elements
 // =============================================
 
-// Select the following elements using their IDs:
+const pieceForm = document.querySelector("#piece-form");
+const itemName = document.querySelector("#item-name");
+const itemTag = document.querySelector("#item-tag");
+const itemStatus = document.querySelector("#item-status");
+const itemCost = document.querySelector("#item-cost");
+const itemPrice = document.querySelector("#item-price");
 
-// piece-form
-// item-name
-// item-tag
-// item-status
-// item-cost
-// item-price
-// total-spent
-// total-earned
-// net-profit
-// inventory-list
-// clear-archive
-// form-feedback
-// list-feedback
-// empty-state
-// filter-empty-state
-// mobile-status-filter
+const totalSpent = document.querySelector("#total-spent");
+const totalEarned = document.querySelector("#total-earned");
+const netProfit = document.querySelector("#net-profit");
 
-// Select all desktop filter buttons using ".filter-button".
+const inventoryList = document.querySelector("#inventory-list");
+const clearArchive = document.querySelector("#clear-archive");
 
-// Use event delegation on the inventory list to handle
-// dynamically created status selectors and Remove buttons.
+const formFeedback = document.querySelector("#form-feedback");
+const listFeedback = document.querySelector("#list-feedback");
 
-// Keep DOM references separate from saved application data.
+const emptyState = document.querySelector("#empty-state");
+const filterEmptyState = document.querySelector("#filter-empty-state");
 
+const mobileFilter = document.querySelector("#mobile-status-filter");
+const filterButtons = document.querySelectorAll(".filter-button");
 
-// =============================================
-// 3. APPLICATION STARTUP
-// =============================================
-
-// Function: initApp()
-
-// 1. Select all required DOM elements.
-// 2. Initialize the pieces array and active filter.
-// 3. Call loadPieces() to retrieve saved inventory.
-// 4. Restore valid saved items when available.
-// 5. Set the active filter to "All".
-// 6. Remove the static prototype example.
-// 7. Render the current inventory and financial totals.
-// 8. Attach all required event listeners.
-// 9. Remove the prototype notice once functionality is complete.
-
-// If no saved data exists, display an empty inventory
-// and financial totals of $0.00.
-
+const formFields = [
+    itemName,
+    itemTag,
+    itemStatus,
+    itemCost,
+    itemPrice
+];
 
 // =============================================
-// 4. LOAD SAVED DATA
+// 3. Feedback and validation helpers
 // =============================================
 
-// Function: loadPieces()
+function showFeedback(region, message, type = "") {
+    region.classList.remove("success", "error");
+    region.textContent = message;
 
-// 1. Read the project's Local Storage key.
-// 2. If no saved data exists, return an empty array.
-// 3. Parse the saved JSON inside a try/catch block.
-// 4. Verify that the saved value is an array.
-// 5. Validate each item's fields, unique ID, tag,
-//    status and non-negative monetary values.
-// 6. Return the valid collection.
+    if (type) {
+        region.classList.add(type);
+    }
+}
 
-// If saved data is invalid or unavailable:
-// - Display a storage error message.
-// - Do not silently overwrite the existing saved data.
-// - Prevent mutations until storage can be used safely
-//   or the user explicitly confirms clearing the archive.
+function clearValidation() {
+    formFields.forEach(function (field) {
+        field.removeAttribute("aria-invalid");
+    });
+}
 
+function validationError(field, message) {
+    field.setAttribute("aria-invalid", "true");
+    showFeedback(formFeedback, message, "error");
+    field.focus();
 
-// =============================================
-// 5. F1 - ADD A PIECE
-// =============================================
+    return null;
+}
 
-// Function: readForm()
+// Convert valid dollar amounts into integer cents.
+function parseMoney(value) {
+    const cleanedValue = value.trim();
 
-// Read the name, tag, status, cost and resale price
-// from the form controls.
+    if (!/^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(cleanedValue)) {
+        return null;
+    }
 
-// Function: validatePiece()
+    const amount = Number(cleanedValue);
+    const cents = Math.round(amount * 100);
 
-// 1. Trim whitespace from the item name.
-// 2. Reject empty names or names containing only spaces.
-// 3. Verify that the tag and status are allowed values.
-// 4. Check that both monetary fields contain numbers.
-// 5. Reject negative values and more than two decimal places.
-// 6. Convert valid dollar amounts into integer cents.
-// 7. Return validated fields or specific error messages.
+    if (!Number.isSafeInteger(cents) || cents < 0) {
+        return null;
+    }
 
-// Function: handleAddPiece(event)
+    return cents;
+}
 
-// 1. Prevent the form from reloading the page.
-// 2. Read the form values using readForm().
-// 3. Validate the values using validatePiece().
-// 4. If validation fails:
-//    - Display a specific error below the form.
-//    - Mark the invalid field with aria-invalid.
-//    - Focus the first invalid field.
-//    - Keep the entered values and existing inventory.
-//    - Stop the operation.
-// 5. Generate a unique ID for the new piece.
-// 6. Create an object containing the validated values.
-// 7. Create a candidate array with the new item at the top.
-// 8. Call commitChange() with the candidate array.
-// 9. Reset the active filter to "All" on success.
-// 10. Recalculate totals and display the new inventory.
-// 11. Clear the name and monetary input fields.
-// 12. Keep or reset the default tag and status selections.
-// 13. Display "Piece added successfully."
-// 14. Return focus to the item name field.
-
-// Duplicate item names are allowed because each piece
-// has its own unique identifier.
-
-// Repeated submission with empty required fields
-// must not create another item.
-
+function formatCurrency(cents) {
+    return new Intl.NumberFormat("en-CA", {
+        style: "currency",
+        currency: "CAD",
+        minimumFractionDigits: 2
+    }).format(cents / 100);
+}
 
 // =============================================
-// 6. FINANCIAL CALCULATIONS
+// 4. Local Storage
 // =============================================
 
-// Function: calculateTotals(pieces)
+function isValidSavedPiece(piece) {
+    return (
+        piece !== null &&
+        typeof piece === "object" &&
+        typeof piece.id === "string" &&
+        piece.id.trim() !== "" &&
+        typeof piece.name === "string" &&
+        piece.name.trim() !== "" &&
+        allowedTags.includes(piece.tag) &&
+        allowedStatuses.includes(piece.status) &&
+        Number.isSafeInteger(piece.costCents) &&
+        Number.isSafeInteger(piece.priceCents) &&
+        piece.costCents >= 0 &&
+        piece.priceCents >= 0
+    );
+}
 
-// Initialize totalSpent and totalEarned to zero.
+function loadPieces() {
+    try {
+        const savedData = localStorage.getItem(STORAGE_KEY);
 
-// Loop through every piece in the complete inventory.
+        if (savedData === null) {
+            return [];
+        }
 
-// Add each item's costCents to totalSpent.
+        const savedPieces = JSON.parse(savedData);
 
-// If the item's status is "Sold":
-// Add its priceCents to totalEarned.
+        if (!Array.isArray(savedPieces)) {
+            throw new Error("Invalid saved collection.");
+        }
 
-// Calculate netProfit:
-// netProfit = totalEarned - totalSpent.
+        const uniqueIds = new Set();
 
-// Return the three calculated totals.
+        for (const piece of savedPieces) {
+            if (!isValidSavedPiece(piece) || uniqueIds.has(piece.id)) {
+                throw new Error("Invalid saved item.");
+            }
 
-// Negative net profit is valid.
+            uniqueIds.add(piece.id);
+        }
 
-// Financial totals must always represent the complete
-// inventory, regardless of the active filter.
+        const totals = calculateTotals(savedPieces);
 
-// Function: getMargin(piece)
+        if (
+            !Number.isSafeInteger(totals.spent) ||
+            !Number.isSafeInteger(totals.earned) ||
+            !Number.isSafeInteger(totals.resaleTotal)
+        ) {
+            throw new Error("Invalid saved financial totals.");
+        }
 
-// Calculate the item's margin:
-// priceCents - costCents.
+        return savedPieces;
 
-// For unsold items, identify this as a projected margin.
+    } catch (error) {
+        storageBlocked = true;
 
-// Function: formatCurrency(cents)
+        showFeedback(
+            listFeedback,
+            "Saved data could not be loaded. Clear Archive to reset the application.",
+            "error"
+        );
 
-// Convert cents to dollars.
-// Format the amount as CAD with two decimal places.
+        return [];
+    }
+}
 
+function persistPieces(candidatePieces, clearStorage = false) {
+    try {
+        if (clearStorage) {
+            localStorage.removeItem(STORAGE_KEY);
+        } else {
+            localStorage.setItem(
+                STORAGE_KEY,
+                JSON.stringify(candidatePieces)
+            );
+        }
 
-// =============================================
-// 7. F2 - FILTER BY STATUS
-// =============================================
+        return true;
 
-// Function: getVisiblePieces(pieces, activeFilter)
+    } catch (error) {
+        return false;
+    }
+}
 
-// If activeFilter is "All", return every piece.
+// Save first, then update the interface.
+// This preserves previous data if saving fails.
+function commitChange(
+    candidatePieces,
+    filter = activeFilter,
+    clearStorage = false,
+    feedbackRegion = listFeedback
+) {
+    if (storageBlocked && !clearStorage) {
+        showFeedback(
+            feedbackRegion,
+            "Saved data is unavailable. Clear Archive before making changes.",
+            "error"
+        );
 
-// Otherwise, return only pieces whose status
-// matches the selected filter.
+        return false;
+    }
 
-// Function: handleFilterChange(selectedFilter)
+    const totals = calculateTotals(candidatePieces);
 
-// 1. Validate the selected filter.
-// 2. Update activeFilter.
-// 3. Update the active desktop button and aria-pressed values.
-// 4. Synchronize the mobile filter selection.
-// 5. Render the matching inventory cards.
-// 6. If no items match, display:
-//    "No pieces under this status."
+    if (
+        !Number.isSafeInteger(totals.spent) ||
+        !Number.isSafeInteger(totals.earned) ||
+        !Number.isSafeInteger(totals.resaleTotal)
+    ) {
+        showFeedback(
+            feedbackRegion,
+            "The combined financial amounts are too large.",
+            "error"
+        );
 
-// Filtering must not modify the original inventory,
-// financial totals or saved data.
+        return false;
+    }
 
-// Selecting the same filter again leaves the
-// inventory unchanged.
+    if (!persistPieces(candidatePieces, clearStorage)) {
+        showFeedback(
+            feedbackRegion,
+            "Unable to save changes. Your previous data was preserved.",
+            "error"
+        );
 
+        return false;
+    }
 
-// =============================================
-// 8. F3 - UPDATE ITEM STATUS
-// =============================================
+    pieces = candidatePieces;
+    activeFilter = filter;
+    storageBlocked = false;
 
-// Function: handleStatusChange(itemId, newStatus)
+    render();
 
-// 1. Read the ID of the selected clothing item.
-// 2. Find the matching item in the pieces array.
-// 3. Verify that the item exists.
-// 4. Validate the selected status.
-// 5. If the status is unchanged, stop the operation.
-// 6. Create an updated copy of the collection.
-// 7. Change only the selected item's status.
-// 8. Call commitChange() with the updated collection.
-// 9. Recalculate financial totals.
-// 10. Apply the current filter again.
-// 11. Display "Status updated" after success.
-
-// Changing an item to "Sold" increases earned revenue.
-
-// Changing a sold item back to "Listed" or "In Closet"
-// removes its resale price from earned revenue.
-
-// If the item no longer matches the active filter,
-// remove its card from the visible list.
-
-// If the item disappears, move keyboard focus
-// to a logical remaining inventory control.
-
-// If the ID or status is invalid, display an error
-// and leave the inventory unchanged.
-
-
-// =============================================
-// 9. F4 - DELETE AN ITEM
-// =============================================
-
-// Function: handleRemovePiece(itemId)
-
-// 1. Find the selected piece using its unique ID.
-// 2. If the item does not exist, stop and show an error.
-// 3. Ask the user to confirm the removal.
-// 4. If the user cancels, leave everything unchanged.
-// 5. Create a candidate array without the selected item.
-// 6. Call commitChange() with the candidate array.
-// 7. Recalculate the financial totals.
-// 8. Render the updated inventory.
-// 9. Display "Piece removed" after success.
-// 10. Move focus to a remaining inventory control.
-
-// If the last item is removed, display:
-// "No pieces logged yet."
-
-// Repeated deletion of the same ID must not
-// remove another item.
-
-
-// =============================================
-// 10. F5 - CLEAR ARCHIVE
-// =============================================
-
-// Function: handleClearArchive()
-
-// 1. Check whether the inventory contains any items
-//    or whether invalid saved data needs to be cleared.
-// 2. Ask the user to confirm clearing the entire archive.
-// 3. If the user cancels, preserve all existing data.
-// 4. Prepare an empty candidate array.
-// 5. Call commitChange() with the clear-storage option.
-// 6. Remove only the Deadstock Log Local Storage key.
-// 7. Reset the active filter to "All".
-// 8. Update the financial totals to $0.00.
-// 9. Display the empty inventory message.
-// 10. Disable the Clear Archive button when appropriate.
-// 11. Display "Archive cleared."
-
-// Clear all items, including items hidden by a filter.
-
-// Do not recreate the storage key immediately after clearing.
-
-// Refreshing the page after clearing must display
-// an empty inventory.
-
+    return true;
+}
 
 // =============================================
-// 11. RENDERING AND DOM UPDATES
+// 5. F1 - Add a Piece
 // =============================================
 
-// Function: render()
+function readForm() {
+    return {
+        name: itemName.value.trim(),
+        tag: itemTag.value,
+        status: itemStatus.value,
+        cost: itemCost.value,
+        price: itemPrice.value
+    };
+}
 
-// 1. Calculate totals from the complete pieces array.
-// 2. Update the three financial summary elements.
-// 3. Get the visible pieces using the active filter.
-// 4. Remove previously displayed inventory cards.
-// 5. Create an article element for each visible item.
-// 6. Display the name, tag, cost, price and margin.
-// 7. Create a labelled status selector with valid options.
-// 8. Create a Remove button with an accessible label.
-// 9. Associate each card with its unique item ID.
-// 10. Append the cards to the inventory list.
-// 11. Update the active desktop and mobile filters.
-// 12. Show or hide the appropriate empty state.
-// 13. Update the Clear Archive button state.
+function validatePiece(values) {
+    clearValidation();
 
-// Use textContent for user-entered text rather than
-// inserting raw user input as HTML.
+    if (values.name === "") {
+        return validationError(
+            itemName,
+            "Please enter an item name."
+        );
+    }
 
-// If the complete inventory is empty:
-// Show "No pieces logged yet."
+    if (!allowedTags.includes(values.tag)) {
+        return validationError(
+            itemTag,
+            "Please select a valid tag."
+        );
+    }
 
-// If inventory exists but no pieces match the filter:
-// Show "No pieces under this status."
+    if (!allowedStatuses.includes(values.status)) {
+        return validationError(
+            itemStatus,
+            "Please select a valid status."
+        );
+    }
 
-// Otherwise, hide both empty-state messages.
+    const costCents = parseMoney(values.cost);
 
+    if (costCents === null) {
+        return validationError(
+            itemCost,
+            "Enter a valid non-negative cost with up to two decimal places."
+        );
+    }
 
-// =============================================
-// 12. LOCAL STORAGE AND SAVING
-// =============================================
+    const priceCents = parseMoney(values.price);
 
-// Function: persistPieces(candidatePieces, clearStorage)
+    if (priceCents === null) {
+        return validationError(
+            itemPrice,
+            "Enter a valid non-negative resale price with up to two decimal places."
+        );
+    }
 
-// Use a try/catch block for storage operations.
+    return {
+        name: values.name,
+        tag: values.tag,
+        status: values.status,
+        costCents: costCents,
+        priceCents: priceCents
+    };
+}
 
-// If clearStorage is true:
-// Remove only the project's Local Storage key.
+function generateId() {
+    let id;
 
-// Otherwise:
-// 1. Convert candidatePieces to JSON.
-// 2. Save the JSON under the project's storage key.
+    do {
+        id = "piece-" + Date.now() + "-" +
+            Math.random().toString(36).slice(2, 10);
+    } while (pieces.some(function (piece) {
+        return piece.id === id;
+    }));
 
-// Return whether the storage operation succeeded.
+    return id;
+}
 
-// Save after successful additions, status changes
-// and individual removals.
+function handleAddPiece(event) {
+    event.preventDefault();
 
-// Do not save when the user only changes the filter.
+    const values = readForm();
+    const validatedPiece = validatePiece(values);
 
+    if (validatedPiece === null) {
+        return;
+    }
 
-// Function: commitChange(candidatePieces, filter, clearStorage)
+    const newPiece = {
+        id: generateId(),
+        ...validatedPiece
+    };
 
-// 1. Preserve the previous inventory and active filter.
-// 2. Apply the candidate inventory and requested filter.
-// 3. Render the candidate state.
-// 4. Attempt to persist the candidate data.
-// 5. If saving succeeds, keep the new state.
-// 6. If saving fails:
-//    - Restore the previous inventory and filter.
-//    - Render the previous state again.
-//    - Display a storage error message.
-// 7. Return whether the operation succeeded.
+    const candidatePieces = [newPiece, ...pieces];
 
-// This shared function keeps the interface and
-// saved inventory consistent.
+    if (!commitChange(
+        candidatePieces,
+        "All",
+        false,
+        formFeedback
+    )) {
+        return;
+    }
 
+    pieceForm.reset();
+    clearValidation();
 
-// =============================================
-// 13. SUCCESS AND ERROR FEEDBACK
-// =============================================
+    showFeedback(listFeedback, "");
 
-// Function: showFeedback(region, message, type)
+    showFeedback(
+        formFeedback,
+        "Piece added successfully.",
+        "success"
+    );
 
-// 1. Select the appropriate feedback region.
-// 2. Remove the previous success or error class.
-// 3. Insert the new message using textContent.
-// 4. Apply the appropriate feedback class.
-// 5. Allow the live region to announce the message.
-
-// Example success messages:
-// "Piece added successfully."
-// "Status updated."
-// "Piece removed."
-// "Archive cleared."
-
-// Example error messages:
-// "Please enter an item name."
-// "Enter a valid non-negative cost."
-// "Enter a valid resale price."
-// "Unable to save changes. Your previous data was preserved."
-
-// Remove outdated validation feedback when appropriate.
-
-// Feedback must use readable text, not colour alone.
-
-
-// =============================================
-// 14. EVENT LISTENERS
-// =============================================
-
-// Add a submit event listener to piece-form.
-// Call handleAddPiece().
-
-// Add click event listeners to desktop filter buttons.
-// Read their data-filter values.
-// Call handleFilterChange().
-
-// Add a change event listener to mobile-status-filter.
-// Call handleFilterChange().
-
-// Add a delegated change event listener to inventory-list.
-// Detect status-select controls.
-// Read the corresponding item ID and selected status.
-// Call handleStatusChange().
-
-// Add a delegated click event listener to inventory-list.
-// Detect remove-button controls.
-// Read the corresponding item ID.
-// Call handleRemovePiece().
-
-// Add a click event listener to clear-archive.
-// Call handleClearArchive().
-
-// Call initApp() after the DOM is available.
-// The script is linked at the bottom of index.html.
-
+    itemName.focus();
+}
 
 // =============================================
-// 15. API AND LOADING STATES
+// 6. Financial calculations
 // =============================================
 
-// No external API is required.
+function calculateTotals(collection) {
+    let spent = 0;
+    let earned = 0;
+    let resaleTotal = 0;
 
-// All clothing information is entered by the user
-// and stored locally in the browser.
+    for (const piece of collection) {
+        spent += piece.costCents;
+        resaleTotal += piece.priceCents;
 
-// Network loading indicators are not required.
+        if (piece.status === "Sold") {
+            earned += piece.priceCents;
+        }
+    }
 
-// Local Storage errors will be handled through
-// the feedback and recovery procedures described above.
+    return {
+        spent: spent,
+        earned: earned,
+        profit: earned - spent,
+        resaleTotal: resaleTotal
+    };
+}
 
+function getMargin(piece) {
+    return piece.priceCents - piece.costCents;
+}
+
+function renderDashboard() {
+    const totals = calculateTotals(pieces);
+
+    totalSpent.textContent = formatCurrency(totals.spent);
+    totalEarned.textContent = formatCurrency(totals.earned);
+    netProfit.textContent = formatCurrency(totals.profit);
+
+    netProfit.closest(".stat-card").classList.toggle(
+        "negative",
+        totals.profit < 0
+    );
+}
 
 // =============================================
-// 16. FINAL IMPLEMENTATION AND TESTING
+// 7. F2 - Filter by Status
 // =============================================
 
-// Planned implementation order:
+function getVisiblePieces(collection, filter) {
+    if (filter === "All") {
+        return collection;
+    }
 
-// 1. Data structure and validation.
-// 2. Add Piece functionality.
-// 3. Financial calculations and rendering.
-// 4. Local Storage saving and restoration.
-// 5. Update Status functionality.
-// 6. Desktop and mobile filtering.
-// 7. Individual item removal.
-// 8. Clear Archive functionality.
-// 9. Success and error feedback.
-// 10. Accessibility and responsive testing.
+    return collection.filter(function (piece) {
+        return piece.status === filter;
+    });
+}
 
-// Planned tests:
+function updateFilterControls() {
+    filterButtons.forEach(function (button) {
+        const isActive = button.dataset.filter === activeFilter;
 
-// Add a valid clothing item.
-// Reject an empty or whitespace-only name.
-// Reject invalid and negative monetary values.
-// Accept valid zero-dollar amounts.
-// Verify item margin and financial totals.
-// Change an item to Sold and back again.
-// Verify that filters do not change financial totals.
-// Remove only the selected item.
-// Cancel and confirm Clear Archive.
-// Refresh the page and verify saved inventory.
-// Refresh after clearing the archive.
-// Handle invalid saved data safely.
-// Check keyboard navigation.
-// Check narrow and wide screen layouts.
-// Check the browser console for errors.
+        button.classList.toggle("active", isActive);
 
-// End of Milestone 3 JavaScript implementation plan.
+        button.setAttribute(
+            "aria-pressed",
+            String(isActive)
+        );
+    });
+
+    mobileFilter.value = activeFilter;
+}
+
+function handleFilterChange(selectedFilter) {
+    if (!allowedFilters.includes(selectedFilter)) {
+        return;
+    }
+
+    activeFilter = selectedFilter;
+
+    if (!storageBlocked) {
+        showFeedback(listFeedback, "");
+    }
+
+    render();
+}
+
+function focusInventoryControl() {
+    if (mobileFilter.getClientRects().length > 0) {
+        mobileFilter.focus();
+    } else {
+        const activeButton = document.querySelector(
+            ".filter-button.active"
+        );
+
+        if (activeButton) {
+            activeButton.focus();
+        }
+    }
+}
+
+function focusPieceStatus(itemId) {
+    const statusControl = document.getElementById(
+        "status-" + itemId
+    );
+
+    if (statusControl) {
+        statusControl.focus();
+    } else {
+        focusInventoryControl();
+    }
+}
+
+// =============================================
+// 8. F3 - Update Item Status
+// =============================================
+
+function handleStatusChange(itemId, newStatus) {
+    const selectedPiece = pieces.find(function (piece) {
+        return piece.id === itemId;
+    });
+
+    if (
+        !selectedPiece ||
+        !allowedStatuses.includes(newStatus)
+    ) {
+        render();
+
+        showFeedback(
+            listFeedback,
+            "Unable to update this item.",
+            "error"
+        );
+
+        focusInventoryControl();
+        return;
+    }
+
+    if (selectedPiece.status === newStatus) {
+        return;
+    }
+
+    const candidatePieces = pieces.map(function (piece) {
+        if (piece.id === itemId) {
+            return {
+                ...piece,
+                status: newStatus
+            };
+        }
+
+        return piece;
+    });
+
+    if (!commitChange(candidatePieces)) {
+        render();
+        focusPieceStatus(itemId);
+        return;
+    }
+
+    showFeedback(formFeedback, "");
+
+    showFeedback(
+        listFeedback,
+        "Status updated.",
+        "success"
+    );
+
+    focusPieceStatus(itemId);
+}
+
+// =============================================
+// 9. F4 - Delete an Item
+// =============================================
+
+function handleRemovePiece(itemId) {
+    const selectedPiece = pieces.find(function (piece) {
+        return piece.id === itemId;
+    });
+
+    if (!selectedPiece) {
+        showFeedback(
+            listFeedback,
+            "This item could not be found.",
+            "error"
+        );
+
+        return;
+    }
+
+    const confirmed = window.confirm(
+        'Remove "' + selectedPiece.name + '" from your inventory?'
+    );
+
+    if (!confirmed) {
+        return;
+    }
+
+    const candidatePieces = pieces.filter(function (piece) {
+        return piece.id !== itemId;
+    });
+
+    if (!commitChange(candidatePieces)) {
+        return;
+    }
+
+    showFeedback(formFeedback, "");
+
+    showFeedback(
+        listFeedback,
+        "Piece removed.",
+        "success"
+    );
+
+    focusInventoryControl();
+}
+
+// =============================================
+// 10. F5 - Clear Archive
+// =============================================
+
+function handleClearArchive() {
+    if (pieces.length === 0 && !storageBlocked) {
+        return;
+    }
+
+    const confirmed = window.confirm(
+        "Clear your entire archive? All saved clothing items will be permanently removed."
+    );
+
+    if (!confirmed) {
+        return;
+    }
+
+    if (!commitChange([], "All", true)) {
+        return;
+    }
+
+    showFeedback(formFeedback, "");
+
+    showFeedback(
+        listFeedback,
+        "Archive cleared.",
+        "success"
+    );
+
+    focusInventoryControl();
+}
+
+// =============================================
+// 11. Create inventory cards
+// =============================================
+
+function createItemCard(piece) {
+    const card = document.createElement("article");
+    card.className = "item-card";
+    card.dataset.id = piece.id;
+
+    const details = document.createElement("div");
+    details.className = "item-details";
+
+    const heading = document.createElement("h3");
+    heading.textContent = piece.name;
+
+    const tag = document.createElement("span");
+    tag.className = "tag";
+    tag.textContent = piece.tag;
+
+    const finances = document.createElement("div");
+    finances.className = "item-finances";
+
+    const paid = document.createElement("span");
+    paid.textContent =
+        "Paid: " + formatCurrency(piece.costCents);
+
+    const price = document.createElement("span");
+    price.textContent =
+        "Price: " + formatCurrency(piece.priceCents);
+
+    const margin = document.createElement("span");
+    margin.className = "margin";
+
+    const marginValue = getMargin(piece);
+
+    const marginLabel = piece.status === "Sold"
+        ? "Margin: "
+        : "Projected margin: ";
+
+    margin.textContent =
+        marginLabel + formatCurrency(marginValue);
+
+    margin.classList.toggle(
+        "negative",
+        marginValue < 0
+    );
+
+    finances.append(paid, price, margin);
+    details.append(heading, tag, finances);
+
+    // Item actions
+    const actions = document.createElement("div");
+    actions.className = "item-actions";
+
+    const statusGroup = document.createElement("div");
+    statusGroup.className = "form-group";
+
+    const statusLabel = document.createElement("label");
+    statusLabel.htmlFor = "status-" + piece.id;
+    statusLabel.textContent = "Status";
+
+    const statusSelect = document.createElement("select");
+    statusSelect.id = "status-" + piece.id;
+    statusSelect.className = "status-select";
+
+    statusSelect.setAttribute(
+        "aria-label",
+        "Status of " + piece.name
+    );
+
+    allowedStatuses.forEach(function (status) {
+        const option = document.createElement("option");
+
+        option.value = status;
+        option.textContent = status;
+
+        statusSelect.appendChild(option);
+    });
+
+    statusSelect.value = piece.status;
+
+    statusGroup.append(statusLabel, statusSelect);
+
+    const removeButton = document.createElement("button");
+    removeButton.type = "button";
+    removeButton.className = "remove-button";
+    removeButton.textContent = "Remove";
+
+    removeButton.setAttribute(
+        "aria-label",
+        "Remove " + piece.name
+    );
+
+    actions.append(statusGroup, removeButton);
+    card.append(details, actions);
+
+    return card;
+}
+
+// =============================================
+// 12. Rendering and DOM updates
+// =============================================
+
+function render() {
+    renderDashboard();
+    updateFilterControls();
+
+    const visiblePieces = getVisiblePieces(
+        pieces,
+        activeFilter
+    );
+
+    inventoryList.replaceChildren();
+
+    visiblePieces.forEach(function (piece) {
+        const card = createItemCard(piece);
+        inventoryList.appendChild(card);
+    });
+
+    emptyState.hidden =
+        pieces.length !== 0 || storageBlocked;
+
+    filterEmptyState.hidden =
+        pieces.length === 0 || visiblePieces.length !== 0;
+
+    clearArchive.disabled =
+        pieces.length === 0 && !storageBlocked;
+
+    pieceForm.querySelector(
+        'button[type="submit"]'
+    ).disabled = storageBlocked;
+}
+
+// =============================================
+// 13. Event listeners
+// =============================================
+
+function attachEventListeners() {
+    pieceForm.addEventListener(
+        "submit",
+        handleAddPiece
+    );
+
+    formFields.forEach(function (field) {
+        field.addEventListener("input", function () {
+            field.removeAttribute("aria-invalid");
+
+            if (formFeedback.classList.contains("error")) {
+                showFeedback(formFeedback, "");
+            }
+        });
+    });
+
+    filterButtons.forEach(function (button) {
+        button.addEventListener("click", function () {
+            handleFilterChange(button.dataset.filter);
+        });
+    });
+
+    mobileFilter.addEventListener("change", function () {
+        handleFilterChange(mobileFilter.value);
+    });
+
+    // Event delegation for dynamically generated selectors.
+    inventoryList.addEventListener("change", function (event) {
+        if (event.target.matches(".status-select")) {
+            const card = event.target.closest(".item-card");
+
+            if (card) {
+                handleStatusChange(
+                    card.dataset.id,
+                    event.target.value
+                );
+            }
+        }
+    });
+
+    // Event delegation for dynamically generated buttons.
+    inventoryList.addEventListener("click", function (event) {
+        const button = event.target.closest(".remove-button");
+
+        if (button) {
+            const card = button.closest(".item-card");
+
+            if (card) {
+                handleRemovePiece(card.dataset.id);
+            }
+        }
+    });
+
+    clearArchive.addEventListener(
+        "click",
+        handleClearArchive
+    );
+}
+
+// =============================================
+// 14. Application startup
+// =============================================
+
+function initApp() {
+    pieces = loadPieces();
+    activeFilter = "All";
+
+    render();
+    attachEventListeners();
+}
+
+initApp();
